@@ -172,7 +172,7 @@ addLanding();
 /* ---------------------------------------------------------------- load the model */
 const COLLIDE_RE = /^(WALL_|STR_|RAD_|WIN_|BALC_(Parapet|Glazing|Wall)|FIX_(?!.*(Mirror|Vent|Buttons|Plate|Drain|Hatch|Breakers|Knobs|Handle|Tap|Fluting|ElectricalCabinet_Door))|DOOR_.*_(Leaf\d|Frame)$)/;
 
-new GLTFLoader().load('models/regissorgatan11.glb', (gltf) => {
+new GLTFLoader().load('models/home_tour.glb', (gltf) => {
   const root = gltf.scene;
   scene.add(root);
   root.updateMatrixWorld(true);

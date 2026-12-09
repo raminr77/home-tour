@@ -14,7 +14,7 @@ def _project_root():
         return os.path.dirname(os.path.dirname(bpy.data.filepath)).replace("\\", "/")
 
 
-OUT = _project_root() + "/web-walkthrough/models/regissorgatan11.glb"
+OUT = _project_root() + "/web-walkthrough/models/home_tour.glb"
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 
 leaf_re = re.compile(r"^DOOR_.*_Leaf\d$")

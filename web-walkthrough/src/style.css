@@ -66,3 +66,13 @@ body.is-touch #crosshair { opacity: .55; }
 .wait { margin-top: 8px; color: var(--muted); font-size: 12.5px; }
 #loading.done .bar, #loading.done .wait { display: none; }
 #loading.done #status { color: #6fcf8d; margin-bottom: 0; }
+
+/* help accordion + scrollable card */
+.card { max-height: calc(100dvh - 32px); overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.help { margin: 0 0 14px; border: 1px solid #2d333b; border-radius: 9px; background: #1a1e23; }
+.help summary { cursor: pointer; padding: 10px 12px; font-size: 14px; font-weight: 600; list-style: none; display: flex; justify-content: space-between; }
+.help summary::-webkit-details-marker { display: none; }
+.help summary::after { content: "+"; color: var(--accent); font-size: 18px; line-height: 1; }
+.help[open] summary::after { content: "2"; }
+.help .keys { margin: 0; padding: 0 12px 10px; }
+.help .tip { margin: 0; padding: 0 12px 12px; }

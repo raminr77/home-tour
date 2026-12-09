@@ -1,6 +1,6 @@
 # Home Tour
 
-An accurate 3D model of a 78.5 m² apartment (Regissörgatan 11, Malmö) and a small web app to **walk through it in the browser**.
+An accurate 3D model of a 78.5 m² apartment and a small web app to **walk through it in the browser**.
 The model is generated from a floor plan with a Blender Python script, then exported to glTF and shown with Three.js.
 
 **Live demo:** https://ramiiin.ir/home-tour/web-walkthrough/ (served by GitHub Pages from the `main` branch root; the root `index.html` also redirects there).
@@ -40,19 +40,19 @@ Viewer height is 170 cm (eye level 160 cm), ceilings are 245 cm.
 
 ## Repository layout
 ```
-blender/            Regissorgatan11_Apartment.blend  - the model (metres)
+blender/            Home_Tour_Apartment.blend  - the model (metres)
 scripts/
   build_apartment.py   rebuilds the whole model in Blender
-  export_web.py        exports web-walkthrough/models/regissorgatan11.glb
+  export_web.py        exports web-walkthrough/models/home_tour.glb
 textures/           rug_grey.jpg
-exports/            Regissorgatan11_Apartment.glb    - standalone glTF export
+exports/            Home_Tour_Apartment.glb    - standalone glTF export
 web-walkthrough/    the web app (index.html, src/, vendor/three, models/, start.bat)
 docs/               model, furniture and build documentation
 index.html          redirects to web-walkthrough/ (entry point for GitHub Pages)
 ```
 
 ## Rebuilding the model
-1. Open `blender/Regissorgatan11_Apartment.blend` in Blender 5.x (the folder must stay `<repo>/blender/`, or set `HOME_TOUR_ROOT`).
+1. Open `blender/Home_Tour_Apartment.blend` in Blender 5.x (the folder must stay `<repo>/blender/`, or set `HOME_TOUR_ROOT`).
 2. Run `scripts/build_apartment.py` (Text editor → Run Script). **It wipes and recreates everything, so manual edits in the .blend are lost.**
 3. Run `scripts/export_web.py`; it writes the GLB used by the web app (doors are exported closed, the open angle is stored as the custom property `open_delta_rad`).
 4. Copy the GLB to `exports/` if you want a standalone file.

@@ -6,7 +6,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#14161a">
-  <title>Regissörgatan 11 - Home Walkthrough</title>
+  <title>Home Walkthrough</title>
   <link rel="stylesheet" href="src/style.css">
   <script type="importmap">
     { "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
@@ -28,13 +28,15 @@
 
   <div id="overlay">
     <div class="card">
-      <h1>Regissörgatan 11</h1>
+      <h1>Home Tour</h1>
       <p class="sub">Walk through a 78.5 m² apartment in 3D</p>
       <div id="loading">
         <div id="status">Loading the 3D model… please wait</div>
         <div class="bar"><div id="bar-fill" class="indeterminate"></div></div>
         <div class="wait">The first load can take a few seconds (about 2.6 MB). The Start button unlocks when it is ready.</div>
       </div>
+      <details class="help">
+      <summary>How to use / controls</summary>
       <ul class="keys desktop-only">
         <li><kbd>&uarr;</kbd><kbd>&darr;</kbd> or <kbd>W</kbd><kbd>S</kbd> <span>Move forward / back</span></li>
         <li><kbd>&larr;</kbd><kbd>&rarr;</kbd> <span>Turn left / right</span></li>
@@ -54,6 +56,7 @@
         <li><kbd>&#10226;</kbd> <span>Back to the entrance</span></li>
       </ul>
       <p class="tip touch-only">Tip: landscape gives the widest view.</p>
+      </details>
       <button id="start" disabled>Loading…</button>
     </div>
   </div>

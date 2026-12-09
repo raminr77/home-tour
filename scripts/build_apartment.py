@@ -22,7 +22,7 @@ def _project_root():
 
 
 PROJECT = _project_root()
-BLEND = PROJECT + "/blender/Regissorgatan11_Apartment.blend"
+BLEND = PROJECT + "/blender/Home_Tour_Apartment.blend"
 M = 0.01
 
 # ---------------------------------------------------------------- parameters (cm)
@@ -2197,14 +2197,13 @@ if bg:
     bg.inputs[1].default_value = 1.0
 
 # ---------------------------------------------------------------- metadata
-scn["RGT11_address"] = "Regissorgatan 11, Lindeborg, Malmo"
-scn["RGT11_area_m2"] = 78.5
-scn["RGT11_ceiling_height_cm"] = H
-scn["RGT11_wall_exterior_cm"] = T_EXT
-scn["RGT11_wall_interior_cm"] = T_INT
-scn["RGT11_window_sill_head_cm"] = "%d / %d (assumed)" % (WIN_SILL, WIN_HEAD)
-scn["RGT11_door_height_cm"] = DOOR_H
-scn["RGT11_units"] = "1 BU = 1 m; plan cm x0.01; plan Y mapped to -Y"
+scn["HT_area_m2"] = 78.5
+scn["HT_ceiling_height_cm"] = H
+scn["HT_wall_exterior_cm"] = T_EXT
+scn["HT_wall_interior_cm"] = T_INT
+scn["HT_window_sill_head_cm"] = "%d / %d (assumed)" % (WIN_SILL, WIN_HEAD)
+scn["HT_door_height_cm"] = DOOR_H
+scn["HT_units"] = "1 BU = 1 m; plan cm x0.01; plan Y mapped to -Y"
 
 # ceiling hidden in viewport by default (toggle collection 03_Ceiling_Slab)
 bpy.context.view_layer.layer_collection.children["01_STRUCTURE"].children["03_Ceiling_Slab"].hide_viewport = True
