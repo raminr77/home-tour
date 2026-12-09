@@ -1,6 +1,6 @@
 # Web walkthrough
 
-Plain static site: `index.html`, `src/main.js`, `src/style.css`, `vendor/three` (Three.js r170, vendored) and `models/regissorgatan11.glb`.
+Plain static site: `index.html`, `src/main.js`, `src/style.css`, `vendor/three` (Three.js r170, vendored) and `models/home_tour.glb`.
 
 - **Start position:** on the stairwell landing facing the entrance door. The landing is built in code (`addLanding()`); the flat comes from the GLB.
 - **Collisions:** raycasts at three heights against walls, fixtures and door leaves (`COLLIDE_RE` in `main.js`). Furniture is not a collider.
