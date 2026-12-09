@@ -1,0 +1,15 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+
+# Blender backups and caches
+*.blend1
+*.blend2
+__pycache__/
+
+# Private reference material (floor plan, photos of the real flat) - not published
+images/
+renders/
