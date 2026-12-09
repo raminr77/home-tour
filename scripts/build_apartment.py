@@ -2208,6 +2208,36 @@ scn["HT_units"] = "1 BU = 1 m; plan cm x0.01; plan Y mapped to -Y"
 # ceiling hidden in viewport by default (toggle collection 03_Ceiling_Slab)
 bpy.context.view_layer.layer_collection.children["01_STRUCTURE"].children["03_Ceiling_Slab"].hide_viewport = True
 
+
+# ---------------------------------------------------------------- freestanding wardrobe 150 x 60 x 236 (same style as the hall wardrobes) - one group (parent empty)
+def make_wardrobe(name, cx, cy_back, rot_z, W=150, D=60, H=236):
+    root = bpy.data.objects.new(name, None); root.empty_display_type = 'PLAIN_AXES'; root.empty_display_size = 0.3
+    C_FURN.objects.link(root)
+    def _box(bm, x0, x1, y0, y1, z0, z1):
+        vs = [bm.verts.new((x * M, y * M, z * M)) for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)]
+        bmesh.ops.convex_hull(bm, input=vs)
+    def _fin(nm, bm, material):
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        me = bpy.data.meshes.new(nm); bm.to_mesh(me); bm.free()
+        ob = bpy.data.objects.new(nm, me); ob.data.materials.append(material); C_FURN.objects.link(ob); ob.parent = root
+        for pg in ob.data.polygons: pg.use_smooth = False
+    b, hw, zt = -D / 2, W / 2, H - 1
+    bm = bmesh.new(); _box(bm, b, b + D - 0.6, -hw, hw, 0, 8); _box(bm, b, b + D - 0.6, -hw, hw, zt, H); _fin(name + "_Plinth_TopFiller", bm, MAT["trim"])
+    bm = bmesh.new(); _box(bm, b, b + 52.4, -hw, hw, 8, zt); _fin(name + "_Carcass", bm, MAT["ward"])
+    n = 3; mod = W / n
+    for i in range(n):
+        ya, yb = -hw + i * mod + 0.4, -hw + (i + 1) * mod - 0.4
+        bm = bmesh.new(); _box(bm, b + 52.4, b + 56.4, ya, yb, 8, zt)
+        st, f0, f1 = 6.5, b + 56.4, b + 57.1
+        _box(bm, f0, f1, ya, ya + st, 8, zt); _box(bm, f0, f1, yb - st, yb, 8, zt)
+        for za, zb in ((8, 16), (71, 77), (122, 128), (178, 184), (zt - 8, zt)): _box(bm, f0, f1, ya + st, yb - st, za, zb)
+        _fin("%s_Door_%02d" % (name, i + 1), bm, MAT["ward"])
+        hb = bmesh.new(); yh = (yb - 3.5) if i % 2 == 0 else (ya + 3.5)
+        _box(hb, b + 58.2, b + 60.0, yh - 0.5, yh + 0.5, 95, 115); _fin("%s_Handle_%02d" % (name, i + 1), hb, MAT["brass"])
+    root.location = (cx * M, -(cy_back + D / 2) * M, 0); root.rotation_euler = (0, 0, rot_z)
+
+make_wardrobe("WARDROBE_150x60x236", 110, 290, -math.pi / 2)    # Bedroom 2, back against the north partition
+
 os.makedirs(PROJECT + "/blender", exist_ok=True)
 bpy.ops.wm.save_as_mainfile(filepath=BLEND, relative_remap=True)
 print("saved", BLEND)

@@ -18,5 +18,6 @@ Exceptions that keep a parent empty because their parts move: `BED_Main` (slidin
 | `DINING_TABLE` | 230 × 90 × 75 | oak top, ribbed slab legs |
 | `DINING_CHAIR_1…6` | 55 × 54 × 79 | beige bouclé, oak-coloured legs |
 | `SHOE_RACK` | 79 × 32 × 37 | black wood, steel tubes |
+| `WARDROBE_150x60x236` | 150 × 60 × 236 | free-standing, same style as the hall wardrobes (3 shaker doors, brass handles); one group, Bedroom 2 north wall |
 
 Placement lives in `scripts/build_apartment.py` (constants such as `BED_CX`, `TBL_CX`, calls to `make_sofa` …).
