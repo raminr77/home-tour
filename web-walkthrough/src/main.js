@@ -5,11 +5,18 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const canvas = document.getElementById('view');
 const overlay = document.getElementById('overlay');
 const statusEl = document.getElementById('status');
+const loadingEl = document.getElementById('loading');
+const barFill = document.getElementById('bar-fill');
 const startBtn = document.getElementById('start');
 const hintEl = document.getElementById('hint');
 
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(Math.max(window.devicePixelRatio, 1.5), 2));   // supersampled for crisp edges
+const IS_TOUCH = window.matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && !window.matchMedia('(pointer: fine)').matches);
+if (IS_TOUCH) document.body.classList.add('is-touch');
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(IS_TOUCH ? Math.min(window.devicePixelRatio, 1.5) : Math.min(Math.max(window.devicePixelRatio, 1.5), 2));   // phones: lighter, desktop: supersampled
+renderer.shadowMap.autoUpdate = false;            // the scene is static except for doors / drawer / desk: re-render shadows only when something moves
+renderer.shadowMap.needsUpdate = true;
 renderer.setSize(window.innerWidth, window.innerHeight);
 
 const scene = new THREE.Scene();
@@ -30,14 +37,15 @@ const sun = new THREE.DirectionalLight(0xfff0d2, 3.6);
 sun.position.set(5.0 + 17, 14, 5.0 + 9);          // from the east-south-east, ~35 deg above the horizon
 sun.target.position.set(5.0, 0, 5.0);
 sun.castShadow = true;
-sun.shadow.mapSize.set(8192, 8192);
+const SM_MAX = renderer.capabilities.maxTextureSize;
+sun.shadow.mapSize.set(Math.min(IS_TOUCH ? 2048 : 8192, SM_MAX), Math.min(IS_TOUCH ? 2048 : 8192, SM_MAX));
 const sc = sun.shadow.camera; sc.left = -13; sc.right = 13; sc.top = 13; sc.bottom = -13; sc.near = 1; sc.far = 60;
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
 scene.add(sun); scene.add(sun.target);
 // second, softer daylight from the west-south-west so the glazed balcony is in natural daylight too
 const sun2 = new THREE.DirectionalLight(0xfff6e6, 2.2);
 sun2.position.set(-12, 12, 14); sun2.target.position.set(-1.5, 0, 3.0);
-sun2.castShadow = true; sun2.shadow.mapSize.set(4096, 4096);
+sun2.castShadow = true; sun2.shadow.mapSize.set(Math.min(IS_TOUCH ? 1024 : 4096, SM_MAX), Math.min(IS_TOUCH ? 1024 : 4096, SM_MAX));
 const sc2 = sun2.shadow.camera; sc2.left = -14; sc2.right = 14; sc2.top = 14; sc2.bottom = -14; sc2.near = 1; sc2.far = 60;
 sun2.shadow.bias = -0.0004; sun2.shadow.normalBias = 0.02;
 scene.add(sun2); scene.add(sun2.target);
@@ -209,13 +217,22 @@ new GLTFLoader().load('models/regissorgatan11.glb', (gltf) => {
     root.traverse((c) => { if (c.isMesh && c.name.startsWith('DESK_') && !c.userData.doorId) { c.userData.doorId = 'Desk'; doorMeshes.push(c); } });
   }
 
-  statusEl.textContent = `Model loaded (${[...doors.values()].filter(d => !d.what).length} doors, the bed drawer and the desk can be operated)`;
+  statusEl.textContent = `Ready - ${[...doors.values()].filter(d => !d.what).length} doors, the bed drawer and the desk can be operated`;
+  loadingEl.classList.add('done');
+  startBtn.textContent = 'Start';
   startBtn.disabled = false;
+  renderer.shadowMap.needsUpdate = true;
   resetPlayer();
 }, (e) => {
-  if (e.total) statusEl.textContent = `Loading… ${Math.round(e.loaded / e.total * 100)}%`;
+  if (e.lengthComputable && e.total) {
+    const pct = Math.min(99, Math.round(e.loaded / e.total * 100));
+    barFill.classList.remove('indeterminate'); barFill.style.width = pct + '%';
+    statusEl.textContent = `Loading the 3D model… ${pct}% - please wait`;
+  }
 }, (err) => {
-  statusEl.textContent = 'Failed to load the model. Open the page through a web server (start.bat).';
+  statusEl.textContent = 'Failed to load the model. Open the page through a web server (start.bat) or reload.';
+  barFill.classList.remove('indeterminate'); barFill.style.width = '100%'; barFill.style.background = '#d9534f';
+  startBtn.textContent = 'Reload'; startBtn.disabled = false; startBtn.onclick = () => location.reload();
   console.error(err);
 });
 
@@ -229,9 +246,22 @@ function resetPlayer() {
   yaw = START.yaw; pitch = 0;
 }
 
-startBtn.addEventListener('click', () => canvas.requestPointerLock());
-overlay.addEventListener('click', (e) => { if (e.target === overlay && !startBtn.disabled) canvas.requestPointerLock(); });
+const touchUI = document.getElementById('touch');
+function beginPlay() {
+  if (startBtn.disabled || startBtn.textContent === 'Reload') return;
+  if (IS_TOUCH) {
+    locked = true;
+    overlay.classList.add('off');
+    touchUI.classList.remove('hidden');
+    if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+      document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {});
+    }
+  } else canvas.requestPointerLock();
+}
+startBtn.addEventListener('click', beginPlay);
+overlay.addEventListener('click', (e) => { if (e.target === overlay && !startBtn.disabled) beginPlay(); });
 document.addEventListener('pointerlockchange', () => {
+  if (IS_TOUCH) return;
   locked = document.pointerLockElement === canvas;
   overlay.classList.toggle('off', locked);
   if (!locked) keys.clear();
@@ -253,21 +283,86 @@ document.addEventListener('keydown', (e) => {
 document.addEventListener('keyup', (e) => keys.delete(e.code));
 canvas.addEventListener('mousedown', (e) => { if (locked && e.button === 0) toggleLookedDoor(); });
 const FOV_MIN = 35, FOV_MAX = 85;   // zoom limits (camera never moves, so the view cannot leave the house)
+let zoomFov = 68;
+function applyFov() {
+  const a = window.innerWidth / window.innerHeight;
+  // portrait phones: widen the vertical FOV so the horizontal view does not become a tunnel
+  camera.fov = a >= 1.3 ? zoomFov : Math.min(100, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(zoomFov) / 2) * 1.3 / a)));
+  camera.aspect = a;
+  camera.updateProjectionMatrix();
+}
 canvas.addEventListener('wheel', (e) => {
   e.preventDefault();
-  camera.fov = Math.min(FOV_MAX, Math.max(FOV_MIN, camera.fov + Math.sign(e.deltaY) * 4));
-  camera.updateProjectionMatrix();
+  zoomFov = Math.min(FOV_MAX, Math.max(FOV_MIN, zoomFov + Math.sign(e.deltaY) * 4));
+  applyFov();
 }, { passive: false });
 window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
+  applyFov();
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
+applyFov();
+
+/* ---------------------------------------------------------------- touch controls */
+const joy = { x: 0, y: 0, id: null };
+if (IS_TOUCH) {
+  const joyEl = document.getElementById('joy'), knob = document.getElementById('knob');
+  const R = () => joyEl.clientWidth / 2;
+  const setKnob = (dx, dy) => { knob.style.transform = `translate(${dx}px, ${dy}px)`; };
+  const joyMove = (e) => {
+    const r = joyEl.getBoundingClientRect();
+    let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+    const max = R() * 0.8, len = Math.hypot(dx, dy);
+    if (len > max) { dx *= max / len; dy *= max / len; }
+    joy.x = dx / max; joy.y = dy / max; setKnob(dx, dy);
+  };
+  joyEl.addEventListener('pointerdown', (e) => { joy.id = e.pointerId; joyEl.setPointerCapture(e.pointerId); joyMove(e); e.preventDefault(); });
+  joyEl.addEventListener('pointermove', (e) => { if (e.pointerId === joy.id) joyMove(e); });
+  const joyEnd = (e) => { if (e.pointerId !== joy.id) return; joy.id = null; joy.x = joy.y = 0; setKnob(0, 0); };
+  joyEl.addEventListener('pointerup', joyEnd); joyEl.addEventListener('pointercancel', joyEnd);
+
+  // one finger drags to look around (a short tap opens/closes what is under it); two fingers pinch to zoom
+  const pts = new Map(); let tapStart = null, pinch0 = 0, zoom0 = 68;
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!locked) return;
+    canvas.setPointerCapture(e.pointerId);
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 1) tapStart = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), moved: false };
+    else { tapStart = null; const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); zoom0 = zoomFov; }
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    const p = pts.get(e.pointerId); if (!p) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    p.x = e.clientX; p.y = e.clientY;
+    if (pts.size >= 2) {
+      const [a, b] = [...pts.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (pinch0 > 0) { zoomFov = Math.min(FOV_MAX, Math.max(FOV_MIN, zoom0 * pinch0 / d)); applyFov(); }
+      return;
+    }
+    if (tapStart && Math.hypot(e.clientX - tapStart.x, e.clientY - tapStart.y) > 10) tapStart.moved = true;
+    const k = 0.0042 * (camera.fov / 68);
+    yaw -= dx * k; pitch = Math.max(-1.45, Math.min(1.45, pitch - dy * k));
+  });
+  const up = (e) => {
+    if (tapStart && tapStart.id === e.pointerId && !tapStart.moved && performance.now() - tapStart.t < 350) toggleDoorAt(e.clientX, e.clientY);
+    pts.delete(e.pointerId); if (pts.size < 2) pinch0 = 0; if (!pts.size) tapStart = null;
+  };
+  canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+
+  document.getElementById('btn-reset').addEventListener('click', resetPlayer);
+  document.getElementById('btn-menu').addEventListener('click', () => { locked = false; joy.x = joy.y = 0; setKnob(0, 0); overlay.classList.remove('off'); touchUI.classList.add('hidden'); });
+  document.getElementById('btn-fs').addEventListener('click', () => {
+    if (document.fullscreenElement) document.exitFullscreen?.(); else document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {});
+  });
+  const fsBtn = document.getElementById('btn-fs');
+  if (!document.documentElement.requestFullscreen) fsBtn.classList.add('hidden');   // e.g. iPhone Safari
+  document.addEventListener('contextmenu', (e) => e.preventDefault());
+}
 
 /* ---------------------------------------------------------------- collisions */
 const ray = new THREE.Raycaster();
-const HEIGHTS = [0.3, 0.9, 1.5];
-const OFFSETS = [-0.17, 0, 0.17];
+const HEIGHTS = IS_TOUCH ? [0.4, 1.2] : [0.3, 0.9, 1.5];     // fewer rays on phones
+const OFFSETS = IS_TOUCH ? [-0.15, 0.15] : [-0.17, 0, 0.17];
 const _dir = new THREE.Vector3(), _side = new THREE.Vector3(), _o = new THREE.Vector3();
 
 function blocked(pos, dx, dz) {
@@ -289,8 +384,9 @@ function blocked(pos, dx, dz) {
 
 /* ---------------------------------------------------------------- doors */
 const center = new THREE.Vector2(0, 0);
-function lookedDoor() {
-  ray.setFromCamera(center, camera);
+const _tap = new THREE.Vector2();
+function lookedDoor(ndc = center) {
+  ray.setFromCamera(ndc, camera);
   ray.near = 0; ray.far = 2.6;
   const hits = ray.intersectObjects(doorMeshes, false);
   if (!hits.length) return null;
@@ -299,9 +395,14 @@ function lookedDoor() {
   if (wallHit.length && wallHit[0].distance < hits[0].distance - 0.02) return null;
   return hits[0].object.userData.doorId;
 }
-function toggleLookedDoor() {
+function toggleDoorAt(px, py) {
   if (!locked) return;
-  const id = lookedDoor();
+  _tap.set((px / window.innerWidth) * 2 - 1, -(py / window.innerHeight) * 2 + 1);
+  toggleLookedDoor(lookedDoor(_tap));
+}
+function toggleLookedDoor(forcedId) {
+  if (!locked) return;
+  const id = forcedId !== undefined ? forcedId : lookedDoor();
   if (!id) return;
   const d = doors.get(id);
   const open = d.leaves[0].target === 0;
@@ -317,6 +418,7 @@ function updateDoors(dt) {
       if (l.slide) l.node.position.lerpVectors(l.closedPos, l.openPos, ease(l.t));
       else l.node.quaternion.slerpQuaternions(l.closedQ, l.openQ, ease(l.t));
       l.node.updateMatrixWorld(true);
+      renderer.shadowMap.needsUpdate = true;
     }
   }
 }
@@ -327,11 +429,13 @@ function frame() {
   const dt = Math.min(clock.getDelta(), 0.05);
 
   if (locked) {
-    const fwd = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0);
-    const str = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0);
+    const fwd = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) - joy.y;
+    const str = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0) + joy.x;
     yaw += ((keys.has('ArrowLeft') ? 1 : 0) - (keys.has('ArrowRight') ? 1 : 0)) * 1.8 * dt;
-    if (fwd || str) {
-      const speed = (keys.has('ShiftLeft') || keys.has('ShiftRight') ? RUN : WALK) * dt;
+    if (Math.abs(fwd) > 0.05 || Math.abs(str) > 0.05) {
+      const mag = Math.min(1, Math.hypot(fwd, str));
+      const fast = keys.has('ShiftLeft') || keys.has('ShiftRight') || (joy.id !== null && Math.hypot(joy.x, joy.y) > 0.93);
+      const speed = (fast ? RUN : WALK) * dt * mag;
       const sin = Math.sin(yaw), cos = Math.cos(yaw);
       // forward = (-sin, -cos); right = (cos, -sin)
       let mx = (-sin * fwd + cos * str), mz = (-cos * fwd - sin * str);
@@ -349,7 +453,7 @@ function frame() {
     if (id) {
       const open = doors.get(id).leaves[0].target === 1;
       const dd = doors.get(id);
-      hintEl.innerHTML = `<kbd>F</kbd> / Click: ${dd.acts ? dd.acts[open ? 1 : 0] : (open ? 'Close' : 'Open')} ${dd.what || 'door'}`;
+      hintEl.innerHTML = `${IS_TOUCH ? 'Tap' : '<kbd>F</kbd> / Click'}: ${dd.acts ? dd.acts[open ? 1 : 0] : (open ? 'Close' : 'Open')} ${dd.what || 'door'}`;
       hintEl.classList.remove('hidden');
     } else hintEl.classList.add('hidden');
   } else hintEl.classList.add('hidden');

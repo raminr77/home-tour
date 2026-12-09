@@ -20,7 +20,10 @@ cd web-walkthrough
 The page needs an HTTP server (ES modules + loading the `.glb`). Opening `index.html` directly from disk does not work.
 On GitHub Pages it is a plain static site; no backend is required and Three.js is vendored (no CDN).
 
-### Controls
+### Phone / tablet
+Works on touch devices: left on-screen joystick to walk (push fully to run), drag to look, pinch to zoom, tap a door/drawer/desk to operate it, buttons for menu, back to the entrance and fullscreen. A loading bar shows while the model downloads. Landscape gives the widest view.
+
+### Controls (desktop)
 | Input | Action |
 |---|---|
 | ↑ / ↓ or W / S | Move forward / back |
