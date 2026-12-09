@@ -9,4 +9,4 @@ Plain static site: `index.html`, `src/main.js`, `src/style.css`, `vendor/three` 
 - **Debug hook:** `window.__walk` exposes the camera, door map and `setView(yaw, pitch)`.
 
 ## Run
-`start.bat` or `python -m http.server 8080` inside `web-walkthrough/`. Deployed automatically to GitHub Pages by `.github/workflows/pages.yml`.
+`start.bat` or `python -m http.server 8080` inside `web-walkthrough/`. Hosting: GitHub Pages straight from the `main` branch root; the root `index.html` redirects to `web-walkthrough/`. No build step or workflow needed.

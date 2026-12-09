@@ -3,7 +3,7 @@
 An accurate 3D model of a 78.5 m² apartment (Regissörgatan 11, Malmö) and a small web app to **walk through it in the browser**.
 The model is generated from a floor plan with a Blender Python script, then exported to glTF and shown with Three.js.
 
-**Live demo:** enable GitHub Pages (Settings → Pages → Source: *GitHub Actions*), then open `https://raminr77.github.io/home-tour/`.
+**Live demo:** GitHub Pages → Settings → Pages → *Deploy from a branch* → `main` / `(root)`, then open `https://raminr77.github.io/home-tour/` (the root `index.html` just redirects to `web-walkthrough/`).
 
 ## Features
 - Walk in through the front door, with arrow keys or WASD, mouse look and a limited mouse-wheel zoom (you can never leave the apartment).
@@ -45,7 +45,7 @@ textures/           rug_grey.jpg
 exports/            Regissorgatan11_Apartment.glb    - standalone glTF export
 web-walkthrough/    the web app (index.html, src/, vendor/three, models/, start.bat)
 docs/               model, furniture and build documentation
-.github/workflows/  GitHub Pages deployment
+index.html          redirects to web-walkthrough/ (entry point for GitHub Pages)
 ```
 
 ## Rebuilding the model
